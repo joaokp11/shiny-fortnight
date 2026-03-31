@@ -1,0 +1,102 @@
+# Production Files to Ignore
+
+# OS files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# IDEs & Editors
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.sublime-project
+.sublime-workspace
+.vim/
+*.iml
+
+# Node/npm/yarn/pnpm
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+package-lock.json
+yarn.lock
+pnpm-lock.yaml
+.pnp
+.pnp.js
+
+# Build artifacts
+dist/
+build/
+out/
+*.min.js
+*.min.css
+.cache/
+.parcel-cache/
+.next/
+out/
+
+# Testing
+coverage/
+.nyc_output/
+.pytest_cache/
+.coverage
+*.lcov
+test-results/
+
+# Environment variables
+.env
+.env.local
+.env.*.local
+.env.production.local
+
+# Logs & Debug
+logs/
+*.log
+lerna-debug.log*
+debug.log
+
+# Temporary files
+tmp/
+temp/
+*.tmp
+*.temp
+
+# Docker
+.docker/
+docker-compose.override.yml
+
+# Deployment
+.deploy/
+.netlify/
+.vercel/
+.surge/
+
+# Package manager backups
+.npm/
+.yarn-integrity
+
+# IDE specific
+.editorconfig
+.prettierrc
+.eslintrc*
+
+# Git
+.git/
+.gitattributes
+
+# OS & Misc
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+.bash_history
+.history

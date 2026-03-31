@@ -1,0 +1,186 @@
+name: Deploy to Production
+
+on:
+  push:
+    branches:
+      - main
+      - production
+  workflow_dispatch:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      - name: Validate HTML
+        run: |
+          npm install -g html-validate
+          html-validate index.html 2>&1 || true
+
+      - name: Validate JSON
+        run: |
+          jq empty manifest.json
+
+      - name: Validate CSS
+        run: |
+          npm install -g stylelint stylelint-config-standard
+          npx stylelint "*.css" || true
+
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      - name: Run Trivy vulnerability scanner
+        uses: aquasecurity/trivy-action@master
+        with:
+          scan-type: 'fs'
+          scan-ref: '.'
+
+  build:
+    needs: [validate, security]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      - name: Build Docker image
+        run: docker build -t habit-tracker:latest .
+
+      - name: Test Docker image
+        run: |
+          docker run -d -p 8080:80 --name test-app habit-tracker:latest
+          sleep 2
+          curl -f http://localhost:8080/index.html || exit 1
+          docker stop test-app
+
+  deploy-staging:
+    needs: build
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      - name: Deploy to staging
+        env:
+          DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
+          STAGING_HOST: ${{ secrets.STAGING_HOST }}
+        run: |
+          mkdir -p ~/.ssh
+          echo "$DEPLOY_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -H $STAGING_HOST >> ~/.ssh/known_hosts
+          rsync -avz --delete --exclude='.git*' -e 'ssh -i ~/.ssh/deploy_key' ./ user@$STAGING_HOST:/var/www/habit-tracker-staging/
+          ssh -i ~/.ssh/deploy_key user@$STAGING_HOST 'systemctl reload nginx'
+
+  deploy-production:
+    needs: build
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/production'
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      - name: Create deployment
+        uses: actions/github-script@v6
+        with:
+          script: |
+            const deployment = await github.rest.repos.createDeployment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              ref: context.ref,
+              environment: 'production',
+              auto_merge: false,
+              required_contexts: []
+            });
+
+      - name: Deploy to production
+        env:
+          DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
+          PROD_HOST: ${{ secrets.PROD_HOST }}
+        run: |
+          mkdir -p ~/.ssh
+          echo "$DEPLOY_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -H $PROD_HOST >> ~/.ssh/known_hosts
+          rsync -avz --delete --exclude='.git*' -e 'ssh -i ~/.ssh/deploy_key' ./ user@$PROD_HOST:/var/www/habit-tracker/
+          ssh -i ~/.ssh/deploy_key user@$PROD_HOST 'systemctl reload nginx'
+
+      - name: Update deployment status
+        if: success()
+        uses: actions/github-script@v6
+        with:
+          script: |
+            const deployments = await github.rest.repos.listDeployments({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              environment: 'production',
+              per_page: 1
+            });
+            
+            await github.rest.repos.createDeploymentStatus({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              deployment_id: deployments.data[0].id,
+              state: 'success',
+              environment_url: 'https://yourdomain.com'
+            });
+
+  lighthouse:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      - name: Run Lighthouse CI
+        uses: treosh/lighthouse-ci-action@v10
+        with:
+          configPath: './lighthouserc.json'
+          uploadArtifacts: true
+
+  notify:
+    needs: [deploy-production]
+    runs-on: ubuntu-latest
+    if: always()
+    steps:
+      - name: Send Slack notification
+        uses: slackapi/slack-github-action@v1.24.0
+        with:
+          webhook-url: ${{ secrets.SLACK_WEBHOOK }}
+          payload: |
+            {
+              "text": "Habit Tracker Deployment Status",
+              "blocks": [
+                {
+                  "type": "section",
+                  "text": {
+                    "type": "mrkdwn",
+                    "text": "*Deployment Result*\nStatus: ${{ job.status }}\nRef: ${{ github.ref }}\nAuthor: ${{ github.actor }}"
+                  }
+                }
+              ]
+            }
+
+# Setup Instructions:
+# 1. Create repository secrets in GitHub Settings:
+#    - DEPLOY_KEY: SSH private key for deployment
+#    - STAGING_HOST: Staging server hostname/IP
+#    - PROD_HOST: Production server hostname/IP
+#    - SLACK_WEBHOOK: Slack webhook URL for notifications
+# 
+# 2. Create SSH key pair:
+#    ssh-keygen -t rsa -b 4096 -f deploy_key -N ""
+#    Store deploy_key as DEPLOY_KEY secret
+#    Add deploy_key.pub to /home/user/.ssh/authorized_keys on servers
+#
+# 3. Ensure main branch is for staging, production branch is for live
+#
+# 4. Manual branch protection rules:
+#    - Require pull request reviews
+#    - Require status checks to pass
+#    - Dismiss stale reviews when new commits

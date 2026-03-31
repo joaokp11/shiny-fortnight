@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#FFB37C">
+    <meta name="description" content="Track your daily habits and build positive routines">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Habit Tracker">
+    
+    <title>Habit Tracker Dashboard</title>
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/png" sizes="192x192" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect fill='%23FFB37C' width='192' height='192'/><text x='50%' y='50%' font-size='100' text-anchor='middle' dominant-baseline='middle'>✓</text></svg>">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'><rect fill='%23FFB37C' width='180' height='180'/><text x='50%' y='50%' font-size='90' text-anchor='middle' dominant-baseline='middle'>✓</text></svg>">
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    <noscript>
+        <p style="padding: 20px; background: #fff3cd; border-radius: 8px; margin: 20px; color: #856404;">
+            This app requires JavaScript to be enabled. Please enable JavaScript in your browser settings.
+        </p>
+    </noscript>
+</head>
+<body>
+    <div class="dashboard-container">
+        <aside class="sidebar">
+            <header>
+                <h1>Happy Tuesday 👋</h1>
+                <p class="date">30 Dec 2023, 10:03 am</p>
+            </header>
+            
+            <div class="actions">
+                <button class="btn-primary">+ New Habits</button>
+                <button class="btn-secondary">Browse Popular Habits</button>
+            </div>
+
+            <div class="calendar-card">
+                <h3>December, 2023</h3>
+                <div class="calendar-grid">
+                    </div>
+            </div>
+
+            <div class="promo-card">
+                <img src="app-promo.png" alt="App Preview">
+                <h4>Sync anywhere with Hebats Mobile App</h4>
+                <button class="btn-download">Download App</button>
+            </div>
+        </aside>
+
+        <main class="main-grid">
+            <section class="weather-card card">
+                <div class="weather-info">
+                    <h2>12°C</h2>
+                    <p>Wind: 2-4 km/h | Humidity: 42%</p>
+                </div>
+            </section>
+
+            <section class="todo-card card">
+                <h3>Today's Todos <span class="view-details">View Details</span></h3>
+                <ul class="todo-list">
+                    <li class="todo-item">
+                        <span class="icon">📚</span>
+                        <div><strong>Study</strong><br><small>10:00am - K-Cafe</small></div>
+                        <input type="checkbox">
+                    </li>
+                    <li class="todo-item checked">
+                        <span class="icon">🥗</span>
+                        <div><strong>Eat Healthy Food</strong><br><small>08:30am - Home</small></div>
+                        <input type="checkbox" checked>
+                    </li>
+                </ul>
+            </section>
+
+            <section class="spotify-card card">
+                <img src="spotify-logo.png" width="40">
+                <h3>Connect your Spotify account</h3>
+                <button class="btn-link">Link Account</button>
+            </section>
+
+            <section class="analytics-card card">
+                <h3>Analytics</h3>
+                <div class="stats">
+                    <span class="percentage">+58.2%</span>
+                    <p>Positive Habits</p>
+                </div>
+            </section>
+
+            <section class="favorite-habits card">
+                <h3>Favorite Habits</h3>
+                <div class="bar-chart"></div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- New Habit Modal -->
+    <div id="habitModal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h2>Add New Habit</h2>
+            <form id="habitForm">
+                <div class="form-group">
+                    <label for="habitName">Habit Name</label>
+                    <input type="text" id="habitName" placeholder="e.g., Morning Exercise" required>
+                </div>
+                <div class="form-group">
+                    <label for="habitFrequency">Frequency</label>
+                    <select id="habitFrequency" required>
+                        <option value="daily">Daily</option>
+                        <option value="weekly">Weekly</option>
+                        <option value="monthly">Monthly</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="habitCategory">Category</label>
+                    <select id="habitCategory" required>
+                        <option value="health">Health & Fitness</option>
+                        <option value="learning">Learning</option>
+                        <option value="productivity">Productivity</option>
+                        <option value="personal">Personal Development</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn-submit">Add Habit</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Popular Habits Modal -->
+    <div id="popularModal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h2>Popular Habits</h2>
+            <div id="popularList" class="popular-list"></div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast"></div>
+
+    <script src="script.js"></script>
+</body>
+</html>
